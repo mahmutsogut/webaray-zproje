@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bilgi Yarışması</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+<style>
+    body {
+    background:#eee;
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    margin:0;
+    font-family: Arial;
+}
+
+.kart {
+    background:#fff;
+    max-width:520px;
+    width:100%;
+    padding:20px;
+    border:1px solid #ccc;
+}
+
+h1 {
+    font-size:20px;
+    text-align:center;
+    margin-bottom:10px;
+}
+
+.alt {
+    text-align:center;
+    font-size:13px;
+    color:#777;
+    margin-bottom:15px;
+}
+
+input[type=text] {
+    width:100%;
+    padding:8px;
+    border:1px solid #aaa;
+    margin-bottom:10px;
+}
+
+input.hata {
+    border:1px solid red;
+}
+
+.btn-bas {
+    width:100%;
+    padding:10px;
+    background:#333;
+    color:#fff;
+    border:none;
+}
+
+#skorAlani {
+    margin-top:20px;
+}
+
+.skor-liste {
+    padding:0;
+    list-style:none;
+}
+
+.skor-liste li {
+    border:1px solid #ccc;
+    padding:8px;
+    margin-bottom:5px;
+    display:flex;
+    justify-content:space-between;
+}
+
+.bilgi {
+    display:flex;
+    justify-content:space-between;
+    margin-bottom:8px;
+}
+
+.progress {
+    height:6px;
+    background:#ddd;
+}
+
+.progress-bar {
+    background:#444;
+}
+
+#soruMetni {
+    margin:15px 0;
+    font-weight:bold;
+}
+
+.opt {
+    width:100%;
+    padding:10px;
+    margin-bottom:8px;
+    border:1px solid #aaa;
+    background:#fff;
+    cursor:pointer;
+}
+
+.opt:disabled {
+    background:#eee;
+}
+
+.opt.dogru {
+    background:#c8e6c9;
+}
+
+.opt.yanlis {
+    background:#ffcdd2;
+}
+
+#sonuc {
+    text-align:center;
+    margin-top:10px;
+}
+
+.btn-g {
+    width:100%;
+    padding:10px;
+    background:#ddd;
+    border:none;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="kart">
+  <h1>📝 Bilgi Yarışması</h1>
+  <p class="alt">10 soru · 15 saniye</p>
+
+  <!-- Başlangıç Ekranı -->
+  <div id="panelBaslangic">
+    <input type="text" id="adInput" placeholder="Adını gir..." maxlength="20" autocomplete="off">
+    <button class="btn-bas" id="baslaBtn">Yarışmaya Başla</button>
+    
+    <!-- Skor Tablosu Görünümü -->
+    <div id="skorAlani">
+      <div class="skor-baslik">🏆 En İyi Skorlar</div>
+      <ul class="skor-liste" id="skorListesi">
+      
+      </ul>
+    </div>
+  </div>
+
+  <!-- Oyun Ekranı -->
+  <div id="panelOyun" style="display:none">
+    <div class="bilgi">
+      <span id="soruNo">Soru 1 / 10</span>
+      <span>Süre: <span id="sureEl">15</span>s</span>
+    </div>
+    <div class="progress"><div class="progress-bar" id="ilerleme" style="width:10%"></div></div>
+    <div id="soruMetni"></div>
+    <div id="secenekler"></div>
+  </div>
+
+  <!-- Sonuç Ekranı -->
+  <div id="panelSonuc" style="display:none">
+    <div id="sonuc"></div>
+  </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+// 50 Soruluk Veritabanı
+var SORULAR = [
+  {s:"Türkiye Cumhuriyeti'nin başkenti neresidir?", o:["İstanbul","Ankara","İzmir","Bursa"], d:1},
+  {s:"'Mona Lisa' tablosu hangi ressam tarafından yapılmıştır?", o:["Pablo Picasso","Vincent van Gogh","Leonardo da Vinci","Salvador Dali"], d:2},
+  {s:"Dünyanın en yüksek dağ zirvesi hangisidir?", o:["Everest Dağı","K2 Dağı","Ağrı Dağı","Alpler"], d:0},
+  {s:"İstiklal Marşı kim tarafından yazılmıştır?", o:["Necip Fazıl Kısakürek","Ziya Gökalp","Mehmet Akif Ersoy","Namık Kemal"], d:2},
+  {s:"Güneş Sistemi'nde en büyük gezegen hangisidir?", o:["Dünya","Mars","Satürn","Jüpiter"], d:3},
+  {s:"Klasik Türk mimarisinin en önemli temsilcisi olan başmimar kimdir?", o:["Mimar Sinan","Mimar Kemalettin","Sedefkâr Mehmed Ağa","Vedat Tek"], d:0},
+  {s:"Saf suyun kimyasal formülü nedir?", o:["CO2","H2O","O2","NaCl"], d:1},
+  {s:"Telefonu ilk olarak kim icat etmiştir?", o:["Thomas Edison","Nikola Tesla","Alexander Graham Bell","Isaac Newton"], d:2},
+  {s:"Kızılırmak hangi denize dökülmektedir?", o:["Akdeniz","Ege Denizi","Marmara Denizi","Karadeniz"], d:3},
+  {s:"'Yükselen Güneşin Ülkesi' olarak bilinen ülke hangisidir?", o:["Çin","Güney Kore","Japonya","Tayland"], d:2},
+  {s:"Futbolda bir takım sahaya kaç oyuncu ile çıkar?", o:["10","11","12","9"], d:1},
+  {s:"Lozan Barış Antlaşması hangi yıl imzalanmıştır?", o:["1920","1923","1924","1919"], d:1},
+  {s:"Aşağıdakilerden hangisi asal sayıdır?", o:["9","15","17","21"], d:2},
+  {s:"'İnce Memed' adlı romanın yazarı kimdir?", o:["Yaşar Kemal","Orhan Pamuk","Sabahattin Ali","Tarık Buğra"], d:0},
+  {s:"Satranç oyununda başlangıçta toplam kaç taş bulunur?", o:["16","24","32","64"], d:2},
+  {s:"Dünyanın en uzun nehri hangisidir?", o:["Amazon Nehri","Nil Nehri","Mississippi Nehri","Tuna Nehri"], d:1},
+  {s:"Aşağıdakilerden hangisi Türkiye'nin komşusu değildir?", o:["Irak","Yunanistan","Gürcistan","Mısır"], d:3},
+  {s:"Işık hızı boşlukta saniyede yaklaşık kaç kilometredir?", o:["150.000 km","300.000 km","500.000 km","1.000.000 km"], d:1},
+  {s:"Nobel Ödülleri (Barış ödülü hariç) hangi ülkede düzenlenmektedir?", o:["İsviçre","İsveç","Almanya","ABD"], d:1},
+  {s:"BM Genel Merkezi hangi şehirdedir?", o:["Cenevre","Londra","Paris","New York"], d:3},
+  {s:"Türk Lirası'nın uluslararası sembolü nedir?", o:["₺","$","€","£"], d:0},
+  {s:"Atatürk hangi yıl doğmuştur?", o:["1880","1881","1882","1938"], d:1},
+  {s:"Altın elementinin kimyasal sembolü nedir?", o:["Ag","Cu","Au","Fe"], d:2},
+  {s:"'Romeo ve Juliet' adlı eserin yazarı kimdir?", o:["Goethe","Dante","William Shakespeare","Molière"], d:2},
+  {s:"Türkiye'nin yüzölçümü bakımından en büyük gölü hangisidir?", o:["Tuz Gölü","Beyşehir Gölü","Eğirdir Gölü","Van Gölü"], d:3},
+  {s:"Güneş'e en yakın gezegen hangisidir?", o:["Venüs","Merkür","Mars","Dünya"], d:1},
+  {s:"Bilinen ilk teşkilatlı Türk devleti hangisidir?", o:["Osmanlı","Büyük Selçuklu","Asya Hun Devleti","Göktürk"], d:2},
+  {s:"Fransız İhtilali hangi yıl gerçekleşmiştir?", o:["1789","1889","1453","1914"], d:0},
+  {s:"İstanbul hangi iki kıtayı birbirine bağlar?", o:["Asya ve Avrupa","Afrika ve Avrupa","Asya ve Afrika","Avrupa ve Amerika"], d:0},
+  {s:"Fatih Sultan Mehmet İstanbul'u fethettiğinde kaç yaşındaydı?", o:["19","21","25","30"], d:1},
+  {s:"Oksijen gazı bilimsel olarak kim tarafından keşfedilmiştir?", o:["Isaac Newton","Albert Einstein","Joseph Priestley","Marie Curie"], d:2},
+  {s:"Yüzölçümü bakımından en küçük kıta hangisidir?", o:["Avrupa","Afrika","Antarktika","Avustralya"], d:3},
+  {s:"Güneş ışığıyla insan vücudunda sentezlenen vitamin hangisidir?", o:["A Vitamini","B Vitamini","C Vitamini","D Vitamini"], d:3},
+  {s:"Manyetik pusulayı ilk kullanan medeniyet hangisidir?", o:["Antik Mısır","Antik Yunan","Çin İmparatorluğu","Sümerler"], d:2},
+  {s:"Eyfel Kulesi hangi şehrin simgesidir?", o:["Berlin","Londra","Paris","Madrid"], d:2},
+  {s:"Modern hemşireliğin kurucusu kimdir?", o:["Marie Curie","Florence Nightingale","Rosa Parks","Ada Lovelace"], d:1},
+  {s:"Sıfır rakamını matematiğe kazandıran İslam bilgini kimdir?", o:["Pisagor","Öklid","Harezmî","Arşimet"], d:2},
+  {s:"Türkiye'nin en yüksek dağı hangisidir?", o:["Erciyes","Nemrut","Ağrı","Uludağ"], d:2},
+  {s:"Kangal köpek ırkı hangi ilimize özgüdür?", o:["Erzurum","Sivas","Malatya","Kayseri"], d:1},
+  {s:"Atmosferde en yüksek oranda bulunan gaz hangisidir?", o:["Oksijen","Karbondioksit","Azot","Helyum"], d:2},
+  {s:"'Yedi Tepeli Şehir' olarak anılan şehir hangisidir?", o:["Bursa","İstanbul","Ankara","Edirne"], d:1},
+  {s:"Türkiye'nin ilk kadın savaş uçağı pilotu kimdir?", o:["Sabiha Gökçen","Leyla Gencer","Türkan Saylan","Fatma Aliye"], d:0},
+  {s:"Periyodik tabloda atom numarası 1 olan element hangisidir?", o:["Helyum","Lityum","Oksijen","Hidrojen"], d:3},
+  {s:"Olimpiyat bayrağında kaç halka bulunur?", o:["3","4","5","6"], d:2},
+  {s:"Selimiye Camii kim tarafından yapılmıştır?", o:["Mimar Sinan","Mimar Kemalettin","Sedefkâr Mehmed Ağa","Vedat Tek"], d:0},
+  {s:"Türkiye Cumhuriyeti hangi tarihte ilan edilmiştir?", o:["23 Nisan 1920","1 Kasım 1922","29 Ekim 1923","3 Mart 1924"], d:2},
+  {s:"İstiklal Marşı TBMM tarafından hangi yıl kabul edilmiştir?", o:["1920","1921","1922","1923"], d:1}
+];
+
+// Temel Değişkenler
+var secilenSorular = [];
+var index = 0;
+var puan = 0;
+var sure = 15;
+var timer;
+var oyuncuAdi = "";
+var skorTablosu = [];
+
+// Dizi karıştırma yöntemi
+function karistir(dizi) {
+  var kopya = dizi.slice();
+  kopya.sort(function() {
+    return 0.5 - Math.random();
+  });
+  return kopya;
+}
+
+// Oyuna Başlama İşlemi
+$('#baslaBtn').click(function() {
+  oyuncuAdi = $('#adInput').val(); 
+  
+  if (oyuncuAdi == "") {
+    $('#adInput').addClass('hata'); 
+    return;
+  }
+  
+  $('#adInput').removeClass('hata');
+  
+  secilenSorular = karistir(SORULAR).slice(0, 10);
+  index = 0;
+  puan = 0;
+  
+  $('#panelBaslangic').hide();
+  $('#panelOyun').show();
+  
+  soruGoster();
+});
+
+// İsim yazarken hatayı silme
+$('#adInput').on('input', function() {
+  $(this).removeClass('hata');
+});
+
+// Soruyu Ekrana Basan Fonksiyon
+function soruGoster() {
+  clearInterval(timer);
+  
+  if (index >= secilenSorular.length) {
+    sonucGoster();
+    return;
+  }
+  
+  var mevcutSoru = secilenSorular[index];
+  
+  $('#soruNo').text('Soru ' + (index + 1) + ' / ' + secilenSorular.length);
+  $('#ilerleme').css('width', (((index + 1) / secilenSorular.length) * 100) + '%');
+  $('#soruMetni').text(mevcutSoru.s);
+  
+  $('#secenekler').html(""); // İçini temizle
+  
+  for (var i = 0; i < mevcutSoru.o.length; i++) {
+    var secenekMetni = mevcutSoru.o[i];
+    var butonHTML = '<button class="opt" data-i="' + i + '">' + secenekMetni + '</button>';
+    $('#secenekler').append(butonHTML);
+  }
+  
+  // Butonlara tıklama özelliğini ekleme
+  $('.opt').click(secimYap);
+  
+  sure = 15; 
+  sureGuncelle();
+  
+  timer = setInterval(function() {
+    sure = sure - 1;
+    sureGuncelle();
+    
+    if (sure <= 0) {
+      clearInterval(timer);
+      zamanDoldu();
+    }
+  }, 1000);
+}
+
+function sureGuncelle() {
+  $('#sureEl').text(sure);
+  if (sure <= 5) {
+    $('#sureEl').addClass('sure-k');
+  } else {
+    $('#sureEl').removeClass('sure-k');
+  }
+}
+
+function secimYap() {
+  clearInterval(timer);
+  var secilenNumara = parseInt($(this).attr('data-i'));
+  var mevcutSoru = secilenSorular[index];
+  
+  $('.opt').prop('disabled', true); 
+  
+  if (secilenNumara == mevcutSoru.d) {
+    puan = puan + 1;
+    $(this).addClass('dogru');
+  } else {
+    $(this).addClass('yanlis');
+    $('.opt').eq(mevcutSoru.d).addClass('dogru'); 
+  }
+  
+  setTimeout(function() {
+    index = index + 1;
+    soruGoster();
+  }, 900);
+}
+
+function zamanDoldu() {
+  $('.opt').prop('disabled', true);
+  $('.opt').eq(secilenSorular[index].d).addClass('dogru');
+  
+  setTimeout(function() {
+    index = index + 1;
+    soruGoster();
+  }, 900);
+}
+
+function sonucGoster() {
+  $('#panelOyun').hide();
+  $('#panelSonuc').show();
+  
+  // Puana göre geri bildirim
+  var ikon = "";
+  var yorum = "";
+  
+  if (puan >= 8) {
+    ikon = "🏆";
+    yorum = "Harika! Çok iyi bildin.";
+  } else if (puan >= 5) {
+    ikon = "👍";
+    yorum = "Fena değil, devam et!";
+  } else {
+    ikon = "📚";
+    yorum = "Biraz daha çalışmak gerekiyor.";
+  }
+  
+  var sonucEkraniHTML = '<div class="s-ikon">' + ikon + '</div>' +
+                        '<div class="s-sayi">' + puan + ' / 10</div>' +
+                        '<div class="s-yorum">' + yorum + '</div>' +
+                        '<div class="s-bilgi">Yarışmacı: <strong>' + oyuncuAdi + '</strong></div>' +
+                        '<button class="btn-g" id="tekrarBtn">🔄 Tekrar Oyna</button>';
+                        
+  $('#sonuc').html(sonucEkraniHTML);
+
+  // Skor tablosuna ekle
+  skorTablosu.push({
+    ad: oyuncuAdi,
+    puan: puan
+  });
+
+  // Skorları büyükten küçüğe sırala
+  skorTablosu.sort(function(a, b) {
+    return b.puan - a.puan;
+  });
+  
+  $('#tekrarBtn').click(function() {
+    $('#panelSonuc').hide();
+    $('#panelBaslangic').show();
+    $('#adInput').val(''); 
+
+    skorTablosunuGuncelle();
+  });
+}
+
+function skorTablosunuGuncelle() {
+  if (skorTablosu.length > 0) {
+    $('#skorAlani').show(); 
+    $('#skorListesi').html(""); 
+
+    var sinir = 5;
+    if (skorTablosu.length < 5) {
+      sinir = skorTablosu.length;
+    }
+
+    // Sıralanmış listeyi ekrana bas
+    for (var i = 0; i < sinir; i++) {
+      var kisi = skorTablosu[i];
+      var sira = i + 1;
+      var satir = '<li><span>' + sira + '. ' + kisi.ad + '</span> <strong>' + kisi.puan + ' Puan</strong></li>';
+      $('#skorListesi').append(satir);
+    }
+  }
+}
+</script>
+</body>
+</html>
